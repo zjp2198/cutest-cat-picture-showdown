@@ -9,6 +9,7 @@ Deterministic, stdlib only, no network, no randomness: the picture ships in
 this repository as cat.jpg and is copied byte for byte to the output path.
 """
 
+import hashlib
 import os
 import shutil
 import sys
@@ -29,6 +30,15 @@ def main() -> int:
 
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     shutil.copyfile(SOURCE, OUTPUT_PATH)
+
+    # Integrity check: the output must be byte for byte the shipped picture.
+    with open(SOURCE, "rb") as fh:
+        source_sha = hashlib.sha256(fh.read()).hexdigest()
+    with open(OUTPUT_PATH, "rb") as fh:
+        output_sha = hashlib.sha256(fh.read()).hexdigest()
+    if source_sha != output_sha:
+        print("output does not match source image", file=sys.stderr)
+        return 1
 
     size = os.path.getsize(OUTPUT_PATH)
     if size > MAX_BYTES:
